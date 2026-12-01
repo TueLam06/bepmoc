@@ -1,0 +1,21 @@
+# Gọi Deploy Hook của Cloudflare Pages khi client đổi trên main
+# (GitHub App của Cloudflare không tự build khi push nên phải gọi tay)
+name: deploy-client
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gọi deploy hook
+        env:
+          HOOK: ${{ secrets.CLOUDFLARE_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Chưa có secret CLOUDFLARE_PAGES_DEPLOY_HOOK" >&2; exit 1; fi
+          curl -fsS -X POST "$HOOK"

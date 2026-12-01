@@ -61,6 +61,9 @@ export default function AdminLayout() {
                         <NavLink to="/admin/orders" className={navItemClass}>
                             Đơn hàng
                         </NavLink>
+                        <NavLink to="/admin/users" className={navItemClass}>
+                            Người dùng
+                        </NavLink>
                     </nav>
                 </aside>
                 <main className="flex-1 px-8 py-8">

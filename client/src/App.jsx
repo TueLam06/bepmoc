@@ -27,6 +27,7 @@ import ProductForm from "./admin/pages/ProductForm";
 import AdminHome from "./admin/pages/AdminHome";
 import OrderList from "./admin/pages/OrderList";
 import OrderDetail from "./admin/pages/OrderDetail";
+import UserList from "./admin/pages/UserList";
 
 function App() {
     return (
@@ -86,6 +87,7 @@ function App() {
                             <Route path="products/:id/edit" element={<ProductForm />} />
                             <Route path="orders" element={<OrderList />} />
                             <Route path="orders/:id" element={<OrderDetail />} />
+                            <Route path="users" element={<UserList />} />
                         </Route>
                     </Routes>
                 </CartProvider>

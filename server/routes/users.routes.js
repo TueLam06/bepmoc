@@ -4,11 +4,16 @@ const pool = require("../config/db");
 
 const { verifyToken, requireAdmin } = require("../middleware/auth.middleware");
 
-// GET /api/users — admin xem danh sách user (không trả về password)
+// GET /api/users — admin xem danh sách user (không trả về password), kèm số đơn đã đặt
 router.get("/", verifyToken, requireAdmin, async (req, res) => {
     try {
         const result = await pool.query(
-            "SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC"
+            `SELECT u.id, u.name, u.email, u.phone, u.role, u.email_verified, u.created_at,
+                    COUNT(o.id)::int AS order_count
+             FROM users u
+             LEFT JOIN orders o ON o.user_id = u.id
+             GROUP BY u.id
+             ORDER BY u.created_at DESC`
         );
         res.json(result.rows);
     } catch (err) {
@@ -22,6 +27,11 @@ router.get("/", verifyToken, requireAdmin, async (req, res) => {
 router.patch("/:id/role", verifyToken, requireAdmin, async (req, res) => {
     const { id } = req.params;
     const { role } = req.body;
+
+    // id không phải số thì Postgres báo lỗi kiểu dữ liệu, chặn trước để trả 400 thay vì 500
+    if (!/^\d+$/.test(id)) {
+        return res.status(400).json({ error: "ID user không hợp lệ." });
+    }
 
     const allowedRoles = ["customer", "admin"];
     if (!allowedRoles.includes(role)) {

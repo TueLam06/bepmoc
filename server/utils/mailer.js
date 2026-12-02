@@ -1,3 +1,5 @@
+const { orderDocCode } = require('./orderCode');
+
 // Gửi email qua Brevo HTTP API (https://developers.brevo.com/reference/sendtransacemail)
 // Chưa set BREVO_API_KEY (vd: chạy local) thì chỉ in nội dung ra console để test
 // to: 1 email hoặc mảng email, attachments: [{ name, content: Buffer }]
@@ -118,10 +120,10 @@ async function sendOrderConfirmationEmail(order, items) {
 
     await sendMail({
         to: order.email,
-        subject: `Xác nhận đơn hàng #${order.id}`,
+        subject: `Xác nhận đơn hàng ${orderDocCode(order)}`,
         html: layout(`
             <h2 style="color: #2F5233">Cảm ơn ${escapeHtml(order.customer_name)} đã đặt hàng!</h2>
-            <p>Đơn hàng <strong>#${order.id}</strong> đã được ghi nhận. Chúng tôi sẽ gọi qua số điện thoại bên dưới để xác nhận và báo phí vận chuyển trước khi giao.</p>
+            <p>Đơn hàng <strong>${orderDocCode(order)}</strong> đã được ghi nhận. Chúng tôi sẽ gọi qua số điện thoại bên dưới để xác nhận và báo phí vận chuyển trước khi giao.</p>
             <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin: 24px 0">
                 ${rows}
                 <tr>
@@ -132,7 +134,7 @@ async function sendOrderConfirmationEmail(order, items) {
             <p style="font-size: 14px; margin: 4px 0"><span style="color: #6B6B65">Người nhận:</span> ${escapeHtml(order.customer_name)}</p>
             <p style="font-size: 14px; margin: 4px 0"><span style="color: #6B6B65">Số điện thoại:</span> ${escapeHtml(order.phone)}</p>
             <p style="font-size: 14px; margin: 4px 0"><span style="color: #6B6B65">Địa chỉ:</span> ${escapeHtml(order.address)}</p>            ${buttonBlock(link, 'Xem trạng thái đơn hàng')}
-            ${order.user_id ? '' : `<p style="font-size: 13px; color: #6B6B65">Tra cứu bằng mã đơn <strong>#${order.id}</strong> và số điện thoại đặt hàng.</p>`}
+            ${order.user_id ? '' : `<p style="font-size: 13px; color: #6B6B65">Tra cứu bằng mã đơn <strong>${orderDocCode(order)}</strong> và số điện thoại đặt hàng.</p>`}
         `),
     });
 }
@@ -153,9 +155,9 @@ async function sendNewOrderAdminEmail(adminEmails, order, items, attachment) {
 
     await sendMail({
         to: adminEmails,
-        subject: `Đơn hàng mới #${order.id} - ${order.customer_name}`,
+        subject: `Đơn hàng mới ${orderDocCode(order)} - ${order.customer_name}`,
         html: layout(`
-            <h2 style="color: #2F5233">Đơn hàng mới #${order.id}</h2>
+            <h2 style="color: #2F5233">Đơn hàng mới ${orderDocCode(order)}</h2>
             ${info('Người nhận', order.customer_name)}
             ${info('Số điện thoại', order.phone)}
             ${order.email ? info('Email', order.email) : ''}
@@ -192,10 +194,10 @@ async function sendShippingFeeEmail(order) {
 
     await sendMail({
         to: order.email,
-        subject: `Phí vận chuyển đơn hàng #${order.id}`,
+        subject: `Phí vận chuyển đơn hàng ${orderDocCode(order)}`,
         html: layout(`
             <h2 style="color: #2F5233">Chào ${escapeHtml(order.customer_name)},</h2>
-            <p>Shop đã xác nhận đơn hàng <strong>#${order.id}</strong>. Phí vận chuyển và số tiền thanh toán khi nhận hàng như sau:</p>
+            <p>Shop đã xác nhận đơn hàng <strong>${orderDocCode(order)}</strong>. Phí vận chuyển và số tiền thanh toán khi nhận hàng như sau:</p>
             <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0">
                 ${row('Tiền hàng', formatVND(order.total))}
                 ${row('Phí vận chuyển', fee === 0 ? 'Miễn phí' : formatVND(fee))}
@@ -214,10 +216,10 @@ async function sendOrderShippedEmail(order) {
 
     await sendMail({
         to: order.email,
-        subject: `Đơn hàng #${order.id} đang được giao`,
+        subject: `Đơn hàng ${orderDocCode(order)} đang được giao`,
         html: layout(`
             <h2 style="color: #2F5233">Chào ${escapeHtml(order.customer_name)},</h2>
-            <p>Đơn hàng <strong>#${order.id}</strong> đã được giao cho ViettelPost.</p>
+            <p>Đơn hàng <strong>${orderDocCode(order)}</strong> đã được giao cho ViettelPost.</p>
             <p style="font-size: 14px; margin: 4px 0"><span style="color: #6B6B65">Mã vận đơn:</span> <strong>${escapeHtml(order.tracking_code)}</strong></p>
             <p style="font-size: 14px; margin: 4px 0">
                 <span style="color: #6B6B65">Số tiền thanh toán khi nhận hàng:</span> <strong>${formatVND(codAmount)}</strong>

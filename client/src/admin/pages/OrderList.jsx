@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getAllOrders, updateOrderStatus, deleteOrder } from "../api/adminOrders";
+import { orderDocCode } from "../../utils/orderCode";
 
 const STATUS_LABELS = {
     pending: "Chờ xác nhận",
@@ -28,6 +29,7 @@ export default function OrderList() {
     const { token } = useAuth();
     const [orders, setOrders] = useState([]);
     const [filterStatus, setFilterStatus] = useState("");
+    const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -51,16 +53,30 @@ export default function OrderList() {
         setFilterStatus(e.target.value);
     };
 
-    const handleStatusChange = async (id, newStatus) => {
+    // Tìm theo mã đơn (gõ "DH2026000123", "000123" hay "123" đều ra), tên khách hoặc SĐT.
+    // Lọc ngay trên danh sách đã tải theo trạng thái, không gọi lại API mỗi lần gõ
+    const q = search.trim().toUpperCase().replace(/[\s#]+/g, "");
+    const qDigits = q.replace(/\D/g, "");
+    const visibleOrders = q
+        ? orders.filter(
+              (o) =>
+                  orderDocCode(o).includes(q) ||
+                  (o.customer_name || "").toUpperCase().replace(/\s+/g, "").includes(q) ||
+                  (qDigits.length > 0 && (o.phone || "").replace(/\D/g, "").includes(qDigits))
+          )
+        : orders;
+
+    const handleStatusChange = async (order, newStatus) => {
+        const { id } = order;
         if (
             newStatus === "cancelled" &&
-            !window.confirm(`Huỷ đơn hàng #${id}? Đơn đã huỷ sẽ không thể đổi trạng thái lại.`)
+            !window.confirm(`Huỷ đơn hàng ${orderDocCode(order)}? Đơn đã huỷ sẽ không thể đổi trạng thái lại.`)
         ) {
             return;
         }
         if (
             newStatus === "completed" &&
-            !window.confirm(`Xác nhận đơn hàng #${id} đã giao thành công? Sau đó sẽ không thể đổi trạng thái lại.`)
+            !window.confirm(`Xác nhận đơn hàng ${orderDocCode(order)} đã giao thành công? Sau đó sẽ không thể đổi trạng thái lại.`)
         ) {
             return;
         }
@@ -74,8 +90,9 @@ export default function OrderList() {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm(`Xóa đơn hàng #${id}? Hành động này không thể hoàn tác.`)) {
+    const handleDelete = async (order) => {
+        const { id } = order;
+        if (!window.confirm(`Xóa đơn hàng ${orderDocCode(order)}? Hành động này không thể hoàn tác.`)) {
             return;
         }
         try {
@@ -96,18 +113,28 @@ export default function OrderList() {
                     Đơn hàng
                 </h2>
 
-                <select
-                    value={filterStatus}
-                    onChange={handleFilterChange}
-                    className="rounded-md border border-[#D9D6CC] bg-white px-3 py-2 text-sm text-[#1A1A18]"
-                >
-                    <option value="">Tất cả trạng thái</option>
-                    {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                            {STATUS_LABELS[s]}
-                        </option>
-                    ))}
-                </select>
+                <div className="flex items-center gap-3">
+                    <input
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Tìm mã đơn, tên, SĐT"
+                        aria-label="Tìm đơn hàng"
+                        className="w-60 rounded-md border border-[#D9D6CC] bg-white px-3 py-2 text-sm text-[#1A1A18]"
+                    />
+                    <select
+                        value={filterStatus}
+                        onChange={handleFilterChange}
+                        className="rounded-md border border-[#D9D6CC] bg-white px-3 py-2 text-sm text-[#1A1A18]"
+                    >
+                        <option value="">Tất cả trạng thái</option>
+                        {STATUS_OPTIONS.map((s) => (
+                            <option key={s} value={s}>
+                                {STATUS_LABELS[s]}
+                            </option>
+                        ))}
+                    </select>
+                </div>
             </div>
 
             {loading && (
@@ -127,7 +154,7 @@ export default function OrderList() {
                     <table className="w-full text-sm">
                         <thead>
                         <tr className="border-b border-[#E5E3DC] bg-[#FAFAF8] text-left text-[#6B6B65]">
-                            <th className="px-4 py-3 font-medium">ID</th>
+                            <th className="px-4 py-3 font-medium">Mã đơn</th>
                             <th className="px-4 py-3 font-medium">Khách hàng</th>
                             <th className="px-4 py-3 font-medium">SĐT</th>
                             <th className="px-4 py-3 font-medium">Tổng tiền</th>
@@ -137,12 +164,12 @@ export default function OrderList() {
                         </tr>
                         </thead>
                         <tbody>
-                        {orders.map((order) => (
+                        {visibleOrders.map((order) => (
                             <tr
                                 key={order.id}
                                 className="border-b border-[#EFEDE6] last:border-0 text-[#1A1A18]"
                             >
-                                <td className="px-4 py-3">#{order.id}</td>
+                                <td className="px-4 py-3 whitespace-nowrap font-medium">{orderDocCode(order)}</td>
                                 <td className="px-4 py-3">{order.customer_name}</td>
                                 <td className="px-4 py-3 text-[#6B6B65]">{order.phone}</td>
                                 <td className="px-4 py-3">
@@ -159,7 +186,7 @@ export default function OrderList() {
                                             <select
                                                 value={order.status}
                                                 onChange={(e) =>
-                                                    handleStatusChange(order.id, e.target.value)
+                                                    handleStatusChange(order, e.target.value)
                                                 }
                                                 className="rounded border border-[#D9D6CC] bg-white text-xs px-2 py-1"
                                             >
@@ -185,7 +212,7 @@ export default function OrderList() {
                                         Chi tiết
                                     </Link>
                                     <button
-                                        onClick={() => handleDelete(order.id)}
+                                        onClick={() => handleDelete(order)}
                                         disabled={!DELETABLE_STATUSES.includes(order.status)}
                                         title={
                                             DELETABLE_STATUSES.includes(order.status)
@@ -199,7 +226,7 @@ export default function OrderList() {
                                 </td>
                             </tr>
                         ))}
-                        {orders.length === 0 && (
+                        {visibleOrders.length === 0 && (
                             <tr>
                                 <td colSpan="7" className="px-4 py-10 text-center text-[#6B6B65]">
                                     Không có đơn hàng nào

@@ -4,6 +4,10 @@ import ReactMarkdown from "react-markdown";
 import { sendChatMessage } from "../api/chat";
 import { imageUrl } from "../utils/image";
 
+// Server chỉ đọc 10 lượt gần nhất và tin tối đa 1000 ký tự; gửi đúng chừng đó để request không phình theo cuộc chat
+const MAX_HISTORY = 10;
+const MAX_MESSAGE = 1000;
+
 function ChatPage() {
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
@@ -27,9 +31,14 @@ function ChatPage() {
         setLoading(true);
 
         try {
-            const data = await sendChatMessage(userMessage, messages);
+            // Bỏ các tin báo lỗi (không phải lời bot thật), chỉ gửi tên người nói và nội dung
+            const history = messages
+                .filter((m) => !m.error)
+                .slice(-MAX_HISTORY)
+                .map(({ sender, text }) => ({ sender, text }));
+            const data = await sendChatMessage(userMessage, history);
 
-            const botText = data.message || "Xin lỗi, tôi không có câu trả lời.";
+            const botText = data.message || "Xin lỗi, mình chưa có câu trả lời cho câu này.";
 
             // Tạo message bot rỗng trước
             setMessages((prev) => [
@@ -70,7 +79,8 @@ function ChatPage() {
                 ...prev,
                 {
                     sender: "bot",
-                    text: "Xin lỗi, có lỗi xảy ra. Vui lòng thử lại.",
+                    text: err.message || "Xin lỗi, có lỗi xảy ra. Bạn thử lại nhé.",
+                    error: true,
                 },
             ]);
         } finally {
@@ -254,6 +264,7 @@ function ChatPage() {
                                 onKeyDown={handleKeyDown}
                                 disabled={loading}
                                 placeholder="Bạn muốn tìm gì?"
+                                maxLength={MAX_MESSAGE}
                                 className="min-w-0 flex-1 rounded-md border border-[#D9D6CC] bg-white px-3.5 py-2.5 text-[#1A1A18] placeholder:text-[#6B6B65] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#2F5233] disabled:bg-[#FAFAF8]"
                             />
 

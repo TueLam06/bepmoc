@@ -86,7 +86,7 @@ function CheckoutPage() {
     const [touched, setTouched] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
-    const [orderResult, setOrderResult] = useState(null); // { orderId, total } khi thành công
+    const [orderResult, setOrderResult] = useState(null); // { orderId, orderCode, total } khi thành công
 
     const fieldErrors = validate(formData);
     const selectedCity = CITIES.find((c) => c.name === formData.city);
@@ -157,8 +157,8 @@ function CheckoutPage() {
 
         try {
             const data = await createOrder(body, token);
-            if (!token) saveLastGuestOrder(data.orderId, phone);
-            setOrderResult({ orderId: data.orderId, total: data.total, phone, email: body.email });
+            if (!token) saveLastGuestOrder(data.orderCode, phone);
+            setOrderResult({ orderId: data.orderId, orderCode: data.orderCode, total: data.total, phone, email: body.email });
             clearCart();
         } catch (err) {
             setError(err.message || "Có lỗi xảy ra, vui lòng thử lại.");
@@ -179,7 +179,7 @@ function CheckoutPage() {
                         Đặt hàng thành công
                     </h1>
                     <p style={inter} className="text-[#6B6F63] mb-1">
-                        Mã đơn hàng <span className="text-[#1F2420] font-medium">#{orderResult.orderId}</span>
+                        Mã đơn hàng <span className="text-[#1F2420] font-medium">{orderResult.orderCode}</span>
                     </p>
                     <p style={inter} className="text-[#6B6F63] mb-8">
                         Tiền hàng: <span className="text-[#1F2420] font-medium">{formatVND(orderResult.total)}</span>
@@ -191,7 +191,7 @@ function CheckoutPage() {
                         Chúng tôi sẽ liên hệ qua số điện thoại bạn đã cung cấp để xác nhận đơn.
                         {!token && (
                             <>
-                                {" "}Hãy lưu lại <span className="text-[#1F2420] font-medium">mã đơn #{orderResult.orderId}</span> —
+                                {" "}Hãy lưu lại <span className="text-[#1F2420] font-medium">mã đơn {orderResult.orderCode}</span> —
                                 bạn có thể tra cứu trạng thái đơn bất cứ lúc nào bằng mã này và số điện thoại.
                             </>
                         )}
@@ -206,7 +206,7 @@ function CheckoutPage() {
                     <div className="mt-4">
                         <Link
                             to={token ? `/orders/${orderResult.orderId}` : "/track-order"}
-                            state={token ? undefined : { orderId: orderResult.orderId, phone: orderResult.phone }}
+                            state={token ? undefined : { orderId: orderResult.orderCode, phone: orderResult.phone }}
                             style={inter}
                             className="text-sm text-[#2F5233] underline underline-offset-2"
                         >

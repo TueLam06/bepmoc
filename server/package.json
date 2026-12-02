@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "test": "jest --runInBand",
     "seed": "node scripts/seed.js",
-    "upload-images": "node scripts/upload-images.js"
+    "upload-images": "node scripts/upload-images.js",
+    "embed": "node scripts/embed-products.js"
   },
   "keywords": [],
   "author": "",

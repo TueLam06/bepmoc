@@ -184,3 +184,44 @@ describe('báo đơn mới cho admin', () => {
         expect(sendNewOrderAdminEmail).not.toHaveBeenCalled();
     });
 });
+
+describe('mã đơn DH', () => {
+    const { orderDocCode } = require('../utils/orderCode');
+    const track = (orderId, phone = '0912345678') =>
+        request(app).post('/api/orders/track').set('X-Forwarded-For', nextIp()).send({ orderId, phone });
+
+    test('đặt hàng trả về mã DH, mail xác nhận dùng cùng mã', async () => {
+        const product = await createProduct();
+        const res = await guestOrder([{ id: product.id, quantity: 1 }]);
+        expect(res.status).toBe(201);
+        expect(res.body.orderCode).toMatch(/^DH\d{4}\d{6}$/);
+        expect(res.body.orderCode.endsWith(String(res.body.orderId).padStart(6, '0'))).toBe(true);
+
+        const [mailOrder] = sendOrderConfirmationEmail.mock.calls[0];
+        expect(orderDocCode(mailOrder)).toBe(res.body.orderCode);
+    });
+
+    test('khách tra đơn bằng mã DH (không phân biệt hoa thường, khoảng trắng) hoặc id cũ', async () => {
+        const product = await createProduct();
+        const { orderId, orderCode } = (await guestOrder([{ id: product.id, quantity: 1 }])).body;
+
+        for (const input of [orderCode, ` ${orderCode.toLowerCase()} `, String(orderId), `#${orderId}`]) {
+            const res = await track(input);
+            expect(res.status).toBe(200);
+            expect(res.body.id).toBe(orderId);
+        }
+    });
+
+    test('sai năm trong mã, sai SĐT thì không thấy đơn; mã rác thì báo lỗi nhập', async () => {
+        const product = await createProduct();
+        const { orderCode } = (await guestOrder([{ id: product.id, quantity: 1 }])).body;
+        const wrongYear = `DH${Number(orderCode.slice(2, 6)) - 1}${orderCode.slice(6)}`;
+
+        expect((await track(wrongYear)).status).toBe(404);
+        expect((await track(orderCode, '0999999999')).status).toBe(404);
+        expect((await track('DH2026')).status).toBe(400);
+        expect((await track('abc')).status).toBe(400);
+        expect((await track('99999999999')).status).toBe(400);
+        expect((await track('DH202699999999999')).status).toBe(400);
+    });
+});

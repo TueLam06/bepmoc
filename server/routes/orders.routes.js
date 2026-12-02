@@ -6,7 +6,7 @@ const { restoreStock } = require("../utils/orderStock");
 const { trackLimiter, orderLimiter } = require("../middleware/rateLimit.middleware");
 const { sendOrderConfirmationEmail, sendNewOrderAdminEmail } = require("../utils/mailer");
 const { buildOrderDocument, getOrderDocumentData } = require("../utils/orderDocument");
-const { orderDocCode } = require("../utils/orderCode");
+const { orderDocCode, parseOrderCode } = require("../utils/orderCode");
 
 async function notifyAdminsNewOrder(orderId) {
     const admins = await pool.query("SELECT email FROM users WHERE role = 'admin'");
@@ -142,10 +142,11 @@ router.post("/", optionalAuth, orderLimiter, async (req, res) => {
 
         const orderRes = await client.query(
             `INSERT INTO orders (customer_name, phone, address, total, user_id, email)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
             [customer_name, phone, address, total, req.user ? req.user.id : null, email]
         );
-        const orderId = orderRes.rows[0].id;
+        const { id: orderId, created_at } = orderRes.rows[0];
+        const orderCode = orderDocCode({ id: orderId, created_at });
 
         for (const oi of orderItemsData) {
             await client.query(
@@ -174,12 +175,12 @@ router.post("/", optionalAuth, orderLimiter, async (req, res) => {
 
         // Gửi mail sau khi commit và không chờ: mail lỗi thì đơn vẫn thành công
         sendOrderConfirmationEmail(
-            { id: orderId, customer_name, phone, address, total, email, user_id: req.user ? req.user.id : null },
+            { id: orderId, created_at, customer_name, phone, address, total, email, user_id: req.user ? req.user.id : null },
             orderItemsData
         ).catch((mailErr) => console.error("Send order confirmation email error:", mailErr));
         notifyAdminsNewOrder(orderId).catch((mailErr) => console.error("Send new order admin email error:", mailErr));
 
-        return res.status(201).json({ message: "Đặt hàng thành công", orderId, total });
+        return res.status(201).json({ message: "Đặt hàng thành công", orderId, orderCode, total });
     } catch (err) {
         await client.query("ROLLBACK");
         console.error("POST /api/orders error:", err);
@@ -191,20 +192,23 @@ router.post("/", optionalAuth, orderLimiter, async (req, res) => {
 });
 
 // POST /api/orders/track - khách (kể cả không đăng nhập) tra đơn bằng mã đơn + SĐT
-// body: { orderId, phone } — dùng POST để SĐT không nằm trên URL/log
+// body: { orderId, phone } — orderId là mã DH2026000123 (hoặc id trần của mail cũ); POST để SĐT không nằm trên URL/log
 router.post("/track", trackLimiter, async (req, res) => {
     const { orderId, phone } = req.body;
-    const id = Number(String(orderId || "").replace(/^#/, ""));
+    const parsed = parseOrderCode(orderId);
 
-    if (!Number.isInteger(id) || id <= 0 || !phone) {
+    if (!parsed || !phone) {
         return res.status(400).json({ error: "Vui lòng nhập mã đơn và số điện thoại" });
     }
+    const { id } = parsed;
 
     try {
         const orderResult = await pool.query("SELECT * FROM orders WHERE id = $1", [id]);
         const order = orderResult.rows[0];
+        // Mã đầy đủ thì năm trong mã phải khớp năm đặt đơn
+        const codeMismatch = order && parsed.code && orderDocCode(order) !== parsed.code;
         // Sai mã hay sai SĐT đều trả chung 1 lỗi để không lộ đơn nào tồn tại
-        if (!order || normalizePhone(order.phone) !== normalizePhone(phone)) {
+        if (!order || codeMismatch || normalizePhone(order.phone) !== normalizePhone(phone)) {
             return res.status(404).json({ error: "Không tìm thấy đơn hàng khớp với thông tin đã nhập" });
         }
 

@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { trackOrder, readLastGuestOrder } from "../api/orders";
 import { STATUS_LABELS, STATUS_BADGE } from "../constants/orderStatus";
 import OrderDetailView from "../components/OrderDetailView";
+import { orderDocCode } from "../utils/orderCode";
 
 const fraunces = { fontFamily: "'Fraunces', serif" };
 const inter = { fontFamily: "'Inter', sans-serif" };
@@ -66,8 +67,7 @@ function TrackOrderPage() {
                             name="orderId"
                             value={form.orderId}
                             onChange={handleChange}
-                            placeholder="VD: 128"
-                            inputMode="numeric"
+                            placeholder="VD: DH2026000128"
                             required
                             className="mt-1 w-full rounded-sm border border-[#D9D6CC] px-3 py-2.5 text-[#1F2420] focus:outline-none focus:border-[#2F5233]"
                         />
@@ -103,7 +103,7 @@ function TrackOrderPage() {
                     <>
                         <div className="flex flex-wrap items-center gap-3 mb-6">
                             <h2 style={fraunces} className="text-2xl text-[#1F2420]">
-                                Đơn hàng #{order.id}
+                                Đơn hàng {orderDocCode(order)}
                             </h2>
                             <span
                                 className={`inline-block px-2 py-1 rounded text-xs font-medium ${STATUS_BADGE[order.status] || ""}`}

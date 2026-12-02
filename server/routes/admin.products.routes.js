@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require("../config/db");
 const cloudinary = require("../config/cloudinary");
 const { verifyToken, requireAdmin } = require("../middleware/auth.middleware");
+const { syncProductEmbeddingsInBackground } = require("../utils/productEmbeddings");
 
 router.use(verifyToken, requireAdmin);
 
@@ -130,6 +131,8 @@ router.post("/", async (req, res) => {
             [name, price, stock, description || null, short_description || null, image, category_id || null,
                 sku ?? null, originalPrice ?? null]
         );
+        // Tính vector cho chatbot tìm được sản phẩm mới (chạy nền)
+        syncProductEmbeddingsInBackground([result.rows[0].id]);
         res.status(201).json(result.rows[0]);
     } catch (err) {
         const dup = duplicateSkuError(err);
@@ -191,6 +194,8 @@ router.put("/:id", async (req, res) => {
                 id,
             ]
         );
+        // Tên/mô tả đổi thì tính lại vector cho chatbot (chạy nền)
+        syncProductEmbeddingsInBackground([result.rows[0].id]);
         res.json(result.rows[0]);
     } catch (err) {
         const dup = duplicateSkuError(err);
@@ -357,6 +362,7 @@ router.post("/:id/variants", async (req, res) => {
         await client.query("DELETE FROM cart_items WHERE product_id = $1 AND variant_id IS NULL", [id]);
 
         await client.query("COMMIT");
+        syncProductEmbeddingsInBackground([Number(req.params.id)]);
         res.status(201).json(result.rows[0]);
     } catch (err) {
         await client.query("ROLLBACK");
@@ -395,6 +401,7 @@ router.put("/:id/variants/:variantId", async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(404).json({ error: "Không tìm thấy phiên bản" });
         }
+        syncProductEmbeddingsInBackground([Number(req.params.id)]);
         res.json(result.rows[0]);
     } catch (err) {
         const dup = variantDuplicateError(err);
@@ -416,6 +423,7 @@ router.delete("/:id/variants/:variantId", async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(404).json({ error: "Không tìm thấy phiên bản" });
         }
+        syncProductEmbeddingsInBackground([Number(req.params.id)]);
         res.json({ message: "Đã xoá phiên bản" });
     } catch (err) {
         console.error("DELETE /admin/products/:id/variants/:variantId error:", err);

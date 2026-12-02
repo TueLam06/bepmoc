@@ -121,3 +121,14 @@ CREATE TABLE IF NOT EXISTS order_status_history (
     note TEXT,
     created_at TIMESTAMP DEFAULT now()
 );
+
+-- Vector mô tả sản phẩm cho chatbot (RAG): tìm sản phẩm gần nghĩa với câu hỏi của khách bằng pgvector.
+-- content_hash = băm nội dung đã đem đi tính vector (kèm tên model), nội dung đổi thì tính lại.
+-- 768 chiều; vài trăm sản phẩm thì quét tuần tự đủ nhanh, chưa cần index.
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS product_embeddings (
+    product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    embedding vector(768) NOT NULL,
+    content_hash VARCHAR(64) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT now()
+);

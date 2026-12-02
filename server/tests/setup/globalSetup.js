@@ -15,7 +15,7 @@ module.exports = async () => {
     try {
         // Xoá bảng cũ để schema luôn khớp với schema.sql, kể cả khi schema.sql vừa đổi
         await pool.query(`
-            DROP TABLE IF EXISTS order_status_history, order_items, orders, cart_items,
+            DROP TABLE IF EXISTS product_embeddings, order_status_history, order_items, orders, cart_items,
                 product_variants, products, categories, users CASCADE
         `);
         await pool.query(fs.readFileSync(path.join(SERVER_DIR, 'db', 'schema.sql'), 'utf8'));

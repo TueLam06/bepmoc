@@ -65,6 +65,15 @@ pool.query(`
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_code VARCHAR(30);
     CREATE UNIQUE INDEX IF NOT EXISTS orders_tracking_code_key ON orders (tracking_code);
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipped_at TIMESTAMP;
+
+    -- Vector mô tả sản phẩm cho chatbot (RAG), xem db/schema.sql
+    CREATE EXTENSION IF NOT EXISTS vector;
+    CREATE TABLE IF NOT EXISTS product_embeddings (
+        product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+        embedding vector(768) NOT NULL,
+        content_hash VARCHAR(64) NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT now()
+    );
 `)
     .then(() => {
         app.listen(PORT, () => {

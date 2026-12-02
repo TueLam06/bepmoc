@@ -65,13 +65,13 @@ export default function OrderDetail() {
     const handleStatusChange = async (newStatus) => {
         if (
             newStatus === "cancelled" &&
-            !window.confirm(`Huỷ đơn hàng #${id}? Đơn đã huỷ sẽ không thể đổi trạng thái lại.`)
+            !window.confirm(`Huỷ đơn hàng ${orderDocCode(order)}? Đơn đã huỷ sẽ không thể đổi trạng thái lại.`)
         ) {
             return;
         }
         if (
             newStatus === "completed" &&
-            !window.confirm(`Xác nhận đơn hàng #${id} đã giao thành công? Sau đó sẽ không thể đổi trạng thái lại.`)
+            !window.confirm(`Xác nhận đơn hàng ${orderDocCode(order)} đã giao thành công? Sau đó sẽ không thể đổi trạng thái lại.`)
         ) {
             return;
         }
@@ -110,7 +110,7 @@ export default function OrderDetail() {
         e.preventDefault();
         if (
             order.status === "confirmed" &&
-            !window.confirm(`Lưu mã vận đơn, chuyển đơn #${id} sang "Đang giao" và gửi mail báo khách?`)
+            !window.confirm(`Lưu mã vận đơn, chuyển đơn ${orderDocCode(order)} sang "Đang giao" và gửi mail báo khách?`)
         ) {
             return;
         }
@@ -173,9 +173,8 @@ export default function OrderDetail() {
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
                 <div>
                     <h2 className="text-2xl text-[#1A1A18]" style={{ fontFamily: "'Fraunces', serif" }}>
-                        Đơn hàng #{order.id}
+                        Đơn hàng {orderDocCode(order)}
                     </h2>
-                    <p className="text-sm text-[#6B6B65] mt-1">Số phiếu: {orderDocCode(order)}</p>
                 </div>
                 <button
                     type="button"

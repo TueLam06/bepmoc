@@ -5,6 +5,8 @@ import { getMyOrders, cancelMyOrder } from "../api/orders";
 import { STATUS_LABELS, STATUS_BADGE } from "../constants/orderStatus";
 import { imageUrl } from "../utils/image";
 import { codAmount } from "../constants/shipping";
+import { orderDocCode } from "../utils/orderCode";
+import EmptyOrders from "../components/EmptyOrders";
 
 const fraunces = { fontFamily: "'Fraunces', serif" };
 const inter = { fontFamily: "'Inter', sans-serif" };
@@ -33,8 +35,9 @@ function OrderHistoryPage() {
 
     const [cancellingId, setCancellingId] = useState(null);
 
-    const handleCancel = async (id) => {
-        if (!window.confirm(`Huỷ đơn hàng #${id}?`)) return;
+    const handleCancel = async (order) => {
+        const { id } = order;
+        if (!window.confirm(`Huỷ đơn hàng ${orderDocCode(order)}?`)) return;
         setCancellingId(id);
         try {
             const updated = await cancelMyOrder(id, token);
@@ -88,17 +91,7 @@ function OrderHistoryPage() {
                     </div>
                 )}
 
-                {!loading && !error && orders.length === 0 && (
-                    <div className="text-center py-16">
-                        <p className="text-[#6B6F63] mb-6">Bạn chưa có đơn hàng nào.</p>
-                        <Link
-                            to="/products"
-                            className="inline-block px-5 py-2.5 bg-[#2F5233] text-[#F5F3EE] rounded-sm hover:bg-[#26401E] transition-colors"
-                        >
-                            Mua sắm ngay
-                        </Link>
-                    </div>
-                )}
+                {!loading && !error && orders.length === 0 && <EmptyOrders />}
 
                 {!loading && !error && orders.length > 0 && visibleOrders.length === 0 && (
                     <p className="text-center py-10 text-[#6B6F63]">Không có đơn hàng nào ở trạng thái này.</p>
@@ -109,7 +102,7 @@ function OrderHistoryPage() {
                         <div key={order.id} className="rounded-md border border-[#E5E3DC] bg-white">
                             <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-[#EFEDE6]">
                                 <div className="text-sm">
-                                    <span className="font-medium text-[#1F2420]">Đơn #{order.id}</span>
+                                    <span className="font-medium text-[#1F2420]">Đơn {orderDocCode(order)}</span>
                                     <span className="text-[#6B6F63] ml-3">
                                         {order.created_at ? new Date(order.created_at).toLocaleString("vi-VN") : ""}
                                     </span>
@@ -157,7 +150,7 @@ function OrderHistoryPage() {
                                     </Link>
                                     {order.status === "pending" && (
                                         <button
-                                            onClick={() => handleCancel(order.id)}
+                                            onClick={() => handleCancel(order)}
                                             disabled={cancellingId === order.id}
                                             className="text-sm text-[#B3413B] font-medium underline underline-offset-2 disabled:opacity-60"
                                         >

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CITIES } from "../constants/vnAddress";
 import Combobox from "../components/Combobox";
+import PasswordInput from "../components/PasswordInput";
 
 const fraunces = { fontFamily: "'Fraunces', serif" };
 const inter = { fontFamily: "'Inter', sans-serif" };
@@ -316,9 +317,8 @@ function PasswordCard() {
                             <label htmlFor={f.id} className="block text-sm text-[#3A3A36] mb-1.5">
                                 {f.label}
                             </label>
-                            <input
+                            <PasswordInput
                                 id={f.id}
-                                type="password"
                                 required
                                 autoComplete={f.auto}
                                 value={f.value}

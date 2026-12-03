@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import PasswordInput from '../components/PasswordInput';
 
 const inputClass =
     'w-full rounded-md border border-[#D9D6CC] bg-white px-3.5 py-2.5 text-[#1A1A18] focus:outline-none focus:ring-2 focus:ring-[#2F5233] focus:border-transparent';
@@ -76,9 +77,8 @@ export default function ResetPasswordPage() {
                                 <label htmlFor="password" className="block text-sm text-[#3A3A36] mb-1.5">
                                     Mật khẩu mới
                                 </label>
-                                <input
+                                <PasswordInput
                                     id="password"
-                                    type="password"
                                     required
                                     autoComplete="new-password"
                                     value={password}
@@ -92,9 +92,8 @@ export default function ResetPasswordPage() {
                                 <label htmlFor="confirm" className="block text-sm text-[#3A3A36] mb-1.5">
                                     Nhập lại mật khẩu
                                 </label>
-                                <input
+                                <PasswordInput
                                     id="confirm"
-                                    type="password"
                                     required
                                     autoComplete="new-password"
                                     value={confirm}

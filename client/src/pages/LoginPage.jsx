@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ResendVerification from '../components/ResendVerification';
+import PasswordInput from '../components/PasswordInput';
 
 export default function LoginPage() {
     const { login } = useAuth();
@@ -111,10 +112,10 @@ export default function LoginPage() {
                                     Quên mật khẩu?
                                 </Link>
                             </div>
-                            <input
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 required
+                                autoComplete="current-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 aria-invalid={passwordWarning ? true : undefined}

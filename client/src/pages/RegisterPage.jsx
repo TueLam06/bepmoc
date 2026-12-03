@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ResendVerification from '../components/ResendVerification';
+import PasswordInput from '../components/PasswordInput';
 
 export default function RegisterPage() {
     const { register } = useAuth();
@@ -117,10 +118,10 @@ export default function RegisterPage() {
                             <label htmlFor="password" className="block text-sm text-[#3A3A36] mb-1.5">
                                 Mật khẩu
                             </label>
-                            <input
+                            <PasswordInput
                                 id="password"
-                                type="password"
                                 required
+                                autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 className="w-full rounded-md border border-[#D9D6CC] bg-white px-3.5 py-2.5 text-[#1A1A18] focus:outline-none focus:ring-2 focus:ring-[#2F5233] focus:border-transparent"
